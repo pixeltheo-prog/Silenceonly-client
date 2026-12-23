@@ -1,0 +1,16 @@
+SilenceOnly
+Copyright (c) 2026 theoriemann. All rights reserved.
+
+The SilenceOnly app, the mod in it and this website, their code, texts, pictures and sounds are the property of theoriemann.
+You may download it from its official website or Modrinth page and use it to play.
+
+Without written permission from theoriemann you may not:
+  - copy, re-upload or distribute it, in whole or in part, anywhere else;
+  - change it, or publish changed versions of it;
+  - take its code, texts, pictures or sounds into other projects.
+
+Third-party components that come with this mod (see THIRD-PARTY-NOTICES.txt) stay
+under their own licenses. Nothing here limits the rights those licenses give you.
+
+THE MOD IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM ITS USE.
