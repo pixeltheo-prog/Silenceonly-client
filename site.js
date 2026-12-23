@@ -1,19 +1,25 @@
 'use strict';
 (() => {
-  const S = window.SILENCE, NAMES = { mac: 'Mac', windows: 'Windows', linux: 'Linux' };
+  const S = window.SILENCE, NAMES = { mac: 'Mac', macold: 'Mac', windows: 'Windows', linux: 'Linux' };
   const ua = navigator.userAgent, phone = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const os = /Windows/.test(ua) ? 'windows' : /Macintosh|Mac OS X/.test(ua) ? 'mac' : /Linux|X11|CrOS/.test(ua) ? 'linux' : 'windows';
   document.getElementById('version').textContent = 'Version ' + S.version;
   const mine = document.getElementById('mine');
   // on a phone there is nothing to install: the three systems are enough
   if (phone) mine.hidden = true;
-  mine.dataset.os = os; mine.textContent = 'Download for ' + NAMES[os];
+  function offer(name) {
+    mine.dataset.os = name; mine.textContent = 'Download for ' + NAMES[name]; mine.href = S.files + S[name].file;
+    // two programs for the Mac: say which one this button brings
+    if (S[name].needs) mine.append(Object.assign(document.createElement('small'), { textContent: S[name].needs }));
+  }
+  offer(os);
+  // only some browsers tell which macOS it is; the others get the newer one, and the older one stands right below
+  if (os === 'mac') navigator.userAgentData?.getHighEntropyValues?.(['platformVersion']).then(v => { if (parseInt(v.platformVersion) < 15) offer('macold'); }).catch(() => {});
   for (const a of document.querySelectorAll('[data-os]')) {
     const f = S[a.dataset.os];
-    a.href = S.files + f.file;
-    if (a !== mine) a.querySelector('span').append(Object.assign(document.createElement('i'), { textContent: f.size }));
+    if (a !== mine) a.href = S.files + f.file, a.querySelector('span').append(Object.assign(document.createElement('i'), { textContent: f.size }));
     // the steps below switch to the system you chose
-    a.addEventListener('click', () => pick(a.dataset.os));
+    a.addEventListener('click', () => pick(a.dataset.os.replace('old', '')));
   }
   const tabs = [...document.querySelectorAll('[role=tab]')];
   function pick(name, focus) {

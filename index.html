@@ -41,7 +41,8 @@
       <div class="get">
         <a class="box" id="mine" data-os="windows" href="#">Download for Windows</a>
         <ul class="all" aria-label="All downloads">
-          <li><a data-os="mac" href="#"><b>Mac</b><span><i>macOS 10.13 or newer</i><i>Intel and Apple silicon</i></span></a></li>
+          <li><a data-os="mac" href="#"><b>Mac</b><span><i>macOS 15 or newer</i><i>Intel and Apple silicon</i></span></a></li>
+          <li><a data-os="macold" href="#"><b>Older Mac</b><span><i>macOS 10.13 to 14</i><i>Intel and Apple silicon</i></span></a></li>
           <li><a data-os="windows" href="#"><b>Windows</b><span><i>Windows 10 or newer</i><i>64-bit</i></span></a></li>
           <li><a data-os="linux" href="#"><b>Linux</b><span><i>AppImage</i><i>64-bit</i></span></a></li>
         </ul>
@@ -106,7 +107,7 @@
     </div>
     <ol id="p-mac" role="tabpanel" aria-labelledby="t-mac">
       <li><b>Open the download</b> and drag SilenceOnly into your Applications folder.</li>
-      <li><b>Right-click SilenceOnly and choose Open.</b> Your Mac asks once, because the app isn’t registered with Apple. This works on macOS 10.13 to 14. From macOS 15 on, Apple moved that button: go to System Settings, then Privacy &amp; Security, and press Open Anyway.</li>
+      <li><b>Allow it once.</b> Your Mac asks, because the app isn’t registered with Apple. On macOS 15 or newer, open it, close the notice, then go to System Settings, Privacy &amp; Security, and press Open Anyway. On macOS 10.13 to 14, right-click SilenceOnly and choose Open.</li>
       <li><b>Press Play.</b> SilenceOnly sets itself up and opens the Minecraft Launcher with everything selected.</li>
     </ol>
     <ol id="p-windows" role="tabpanel" aria-labelledby="t-windows">
@@ -126,7 +127,7 @@
     <details><summary>Do I need to buy Minecraft?</summary><p>Yes. SilenceOnly is a client for Minecraft: Java Edition and only works with an account that owns it.</p></details>
     <details><summary>Is it allowed on servers?</summary><p>It has no cheats: no X-ray, no aim or movement help. Each server sets its own rules though, so have a look at them if you’re unsure.</p></details>
     <details><summary>What happens to my worlds and mods?</summary><p>Nothing. SilenceOnly gets a game folder of its own. Your other installations, worlds and mods stay as they are. Your server list and key settings are copied over once, so you don’t start from zero.</p></details>
-    <details><summary>Does it run on my old Mac?</summary><p>The app itself is made for macOS 10.13 and newer. Minecraft 26.3 is the stricter part: Mojang officially supports it from macOS 12. On older systems it may still start, but nobody promises it.</p></details>
+    <details><summary>Does it run on my old Mac?</summary><p>There is a download of its own for macOS 10.13 to 14. Minecraft 26.3 is the stricter part: Mojang officially supports it from macOS 12. On older systems it may still start, but nobody promises it.</p></details>
     <details><summary>Can I use it with the Modrinth App?</summary><p>Yes, there is a version of SilenceOnly for the Modrinth App. Modrinth is reviewing it right now. Once it is through, you’ll find it there under the name SilenceOnly.</p></details>
     <details><summary>What does it send over the internet?</summary><p>No statistics and nothing about you. It fetches mods from Modrinth and the Chromium browser from Maven Central, checks with Mojang whether your sign-in is still valid, and loads the web pages you open. If Discord is running, it shows there that you play. You can switch that off.</p></details>
     <details><summary>How do I remove it?</summary><p>On Windows, uninstall it like any other app. On Mac and Linux, delete the app. In the Minecraft Launcher, delete the SilenceOnly installation under Installations. Your SilenceOnly worlds are in the silenceonly folder inside your Minecraft folder until you delete that too.</p></details>

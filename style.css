@@ -26,8 +26,8 @@ h1 { font-weight: 400; line-height: .95; text-shadow: 0 0 46px var(--deep) }
 .lead { font-size: clamp(18px, 1.7vw, 22px); line-height: 1.5; max-width: 33em; margin: 26px auto 0; text-shadow: 0 0 16px var(--deep), 0 0 6px var(--deep) }
 .get { margin-top: 34px }
 .box { display: inline-block; border: 2px solid var(--edge); background: rgba(23, 20, 31, .86); padding: 17px 36px; font-size: 19px; font-weight: 500; text-decoration: none; transition: background .2s, border-color .2s } .box:hover { background: #4a4270; border-color: var(--text) } .box:active { background: #3a3458 }
-#mine { min-width: min(330px, 100%); background: #e4dff2; border-color: #e4dff2; color: #17141f; font-weight: 600 } #mine:hover { background: #fff; border-color: #fff }
-.all { list-style: none; padding: 0; margin: 26px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); max-width: 780px; background: rgba(15, 13, 21, .74); border: 1px solid var(--line) }
+#mine small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400 } #mine { min-width: min(330px, 100%); background: #e4dff2; border-color: #e4dff2; color: #17141f; font-weight: 600 } #mine:hover { background: #fff; border-color: #fff }
+.all { list-style: none; padding: 0; margin: 26px auto 0; display: grid; grid-template-columns: repeat(4, 1fr); max-width: 980px; background: rgba(15, 13, 21, .74); border: 1px solid var(--line) }
 .all li + li { border-left: 1px solid var(--line) }
 .all a { display: block; height: 100%; padding: 18px 16px; text-decoration: none; transition: background .2s } .all a:hover { background: rgba(122, 109, 176, .4) }
 .all b { display: block; font-size: 18px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--edge) } .all i { font-style: normal; display: block } .all span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--second) }
@@ -50,7 +50,7 @@ summary { cursor: pointer; padding: 18px 40px 18px 0; font-weight: 600; list-sty
 .end { text-align: center; padding: clamp(88px, 11vw, 160px) 20px } .end p { margin: 14px 0 30px; color: var(--second) }
 footer { background: var(--deep); padding: 34px 3vw 40px; font-size: 14px; color: var(--second); display: grid; gap: 6px }
 
-@media (max-width: 999px) { .pair, .flip { grid-template-columns: 1fr; gap: 26px } .flip figure { order: 0 } }
+@media (max-width: 999px) { .all { grid-template-columns: 1fr 1fr; max-width: 560px } .all li:nth-child(3) { border-left: 0 } .all li:nth-child(n+3) { border-top: 1px solid var(--line) } .pair, .flip { grid-template-columns: 1fr; gap: 26px } .flip figure { order: 0 } }
 @media (max-width: 700px) {
   body { font-size: 16px } .top { padding: 16px 20px } .top nav a:not(:last-child) { display: none } .top nav a { padding: 10px 0 }
   .pair, .more, .wide, .start, footer { padding-left: 20px; padding-right: 20px } .faq { width: auto; margin-left: 20px; margin-right: 20px } dl { columns: 1 }
