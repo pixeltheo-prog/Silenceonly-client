@@ -1,0 +1,11 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('silence', {
+  look: () => ipcRenderer.invoke('look'),
+  play: () => ipcRenderer.invoke('play'),
+  cancel: () => ipcRenderer.invoke('cancel'),
+  open: what => ipcRenderer.invoke('open', what),
+  restart: () => ipcRenderer.invoke('restart'),
+  onNews: f => ipcRenderer.on('news', () => f()),
+  onState: f => ipcRenderer.on('state', (_, s) => f(s))
+});

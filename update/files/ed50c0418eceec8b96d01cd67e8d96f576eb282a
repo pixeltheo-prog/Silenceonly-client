@@ -1,0 +1,51 @@
+'use strict';
+// The versions of the app on this computer: the one the program came with, and newer ones fetched since (see update.js).
+// Each fetched one is a folder of its own with everything but Electron, and a list of its files with their checksums.
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { compare } = require('./install');
+
+const LIST = 'list.json', BROKEN = 'broken', TRYING = 'trying.json';
+const isVersion = v => typeof v === 'string' && /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(v);
+// plain names in plain folders only: nothing in a list may lead out of its folder
+const isPath = p => typeof p === 'string' && p.length < 200 && /^[A-Za-z0-9_][A-Za-z0-9_.-]*(\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$/.test(p);
+const sha512 = data => crypto.createHash('sha512').update(data).digest('hex');
+const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const versionOf = dir => (json(path.join(dir, 'payload', 'payload.json')) || {}).version || '0.0.0';
+
+/** Whether every file is there, unchanged. */
+function complete(dir, version) {
+  const list = json(path.join(dir, LIST));
+  if (!list || list.version !== version || !Array.isArray(list.files) || !list.files.length) return false;
+  try { return list.files.every(f => isPath(f.path) && sha512(fs.readFileSync(path.join(dir, f.path))) === f.sha512); } catch { return false; }
+}
+const broken = dir => fs.existsSync(path.join(dir, BROKEN));
+function setBroken(dir) { try { fs.writeFileSync(path.join(dir, BROKEN), ''); } catch { /* it is tried again, then */ } }
+
+/** The folder to start from: the newest whole version, or the program's own. One that twice did not get as far as its window is left out. */
+function pick(root, own) {
+  let names = [];
+  try { names = fs.readdirSync(root).filter(isVersion); } catch { /* nothing fetched yet */ }
+  const mine = versionOf(own), trying = json(path.join(root, TRYING)) || {};
+  for (const v of names.sort(compare).reverse()) {
+    const dir = path.join(root, v);
+    if (compare(v, mine) <= 0) break;
+    if (broken(dir)) continue;
+    const times = trying.version === v ? trying.times : 0;
+    if (times >= 2) { setBroken(dir); continue; }
+    if (!complete(dir, v)) continue;
+    try { fs.writeFileSync(path.join(root, TRYING), JSON.stringify({ version: v, times: times + 1 })); } catch { continue; }
+    return dir;
+  }
+  return own;
+}
+
+/** The window is up. What is older than the version in use, or was left half done, goes. */
+function settled(root, dir) {
+  const now = versionOf(dir);
+  try {
+    fs.rmSync(path.join(root, TRYING), { force: true });
+    for (const n of fs.readdirSync(root)) if (n.startsWith('part-') || (isVersion(n) && compare(n, now) < 0)) fs.rmSync(path.join(root, n), { recursive: true, force: true });
+  } catch { /* nothing there, or next time */ }
+}
+
+module.exports = { LIST, isVersion, isPath, sha512, versionOf, complete, broken, setBroken, pick, settled };

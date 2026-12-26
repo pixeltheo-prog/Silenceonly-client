@@ -1,0 +1,121 @@
+'use strict';
+// Started by boot.js, from the program itself or from a newer version fetched since.
+const { app, BrowserWindow, ipcMain, shell, Menu, session } = require('electron');
+const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
+const { settled } = require('./versions'), update = require('./update');
+const { Installer, findLauncher, launcherRunning, openLauncher } = require('./install');
+
+const LINKS = {
+  discord: 'https://discord.com/invite/mkJ8MQvHD5',
+  launcher: 'https://www.minecraft.net/download',
+  website: 'https://pixeltheo-prog.github.io/Silenceonly-client/'
+};
+let win = null, waiting = null, boot = null, newer = null;
+const installer = () => new Installer(path.join(__dirname, 'payload'));
+
+function createWindow() {
+  const mac = process.platform === 'darwin', windows = process.platform === 'win32';
+  win = new BrowserWindow({
+    width: 1120, height: 700, minWidth: 820, minHeight: 540, show: false, title: 'SilenceOnly', backgroundColor: '#0c0a11',
+    autoHideMenuBar: true, icon: process.platform === 'linux' ? path.join(__dirname, 'payload', 'icon.png') : undefined,
+    ...(mac ? { titleBarStyle: 'hiddenInset' } : windows ? { titleBarStyle: 'hidden', titleBarOverlay: { color: '#0c0a1100', symbolColor: '#d9d1f2', height: 36 } } : {}),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
+  });
+  // only our own page, ever; links go to the computer's browser through open()
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', e => e.preventDefault());
+  win.webContents.session.setPermissionRequestHandler((_, __, answer) => answer(false));
+  win.once('ready-to-show', () => win.show());
+  win.on('closed', () => { win = null; stopWaiting(); });
+  win.loadFile(path.join(__dirname, 'ui', 'index.html'));
+}
+
+const tell = state => { if (win) win.webContents.send('state', state); };
+const stopWaiting = () => { clearInterval(waiting); waiting = null; };
+
+async function look() {
+  const it = installer(), launcher = await findLauncher();
+  return { version: it.info.version, minecraft: it.info.minecraft, platform: process.platform, launcher: !!launcher, known: it.profiles().length > 0, installed: it.installed(), current: it.current(), newer };
+}
+
+/** Puts everything in place, then hands over to the official launcher. */
+async function play() {
+  stopWaiting();
+  const it = installer(), launcher = await findLauncher();
+  if (!launcher) return { step: 'get-launcher' };
+  if (!it.profiles().length) return { step: 'first-start' };
+  const busy = await launcherRunning();
+  if (!it.current()) {
+    if (busy) {
+      waiting = setInterval(async () => {
+        if (await launcherRunning() || !waiting) return;
+        stopWaiting();
+        // it writes its list when it closes
+        setTimeout(async () => tell(await play().catch(failed)), 800);
+      }, 1500);
+      return { step: 'close-launcher' };
+    }
+    it.install();
+  } else if (!busy) {
+    it.select();
+  }
+  openLauncher(launcher);
+  return { step: 'opened', busy };
+}
+
+function failed(e) {
+  try { fs.writeFileSync(path.join(app.getPath('userData'), 'last-error.txt'), new Date().toISOString() + '\n' + (e && e.stack || e)); } catch { /* nothing more to do */ }
+  return { step: 'failed', reason: String(e && e.message || e) };
+}
+
+/** Once per start, in the background. Without internet there is simply no news. */
+async function lookForUpdate() {
+  try { newer = await update.look(boot); } catch (e) { console.log('no update: ' + (e && e.message || e)); return; }
+  if (newer && win) win.webContents.send('news');
+}
+
+function restart() {
+  const image = process.env.APPIMAGE;
+  if (process.platform === 'linux' && image) {
+    // the program lies in a file that closes with it: the new start must not depend on it
+    app.releaseSingleInstanceLock();
+    const env = { ...process.env };
+    for (const k of ['APPDIR', 'APPIMAGE', 'ARGV0', 'OWD']) delete env[k];
+    spawn(image, [], { detached: true, stdio: 'ignore', env }).unref();
+  } else app.relaunch();
+  app.exit(0);
+}
+
+const ours = e => win && e.sender === win.webContents;
+let first = true;
+ipcMain.handle('look', async e => {
+  if (!ours(e)) return null;
+  const now = await look().catch(failed);
+  // the window is up and talks to us: this version works
+  if (first) { first = false; settled(boot.root, boot.dir); lookForUpdate(); }
+  return now;
+});
+ipcMain.handle('restart', e => { if (ours(e) && newer && newer.ready) restart(); });
+ipcMain.handle('play', e => ours(e) ? play().catch(failed) : null);
+ipcMain.handle('cancel', e => { if (ours(e)) stopWaiting(); });
+ipcMain.handle('open', async (e, what) => {
+  if (!ours(e)) return;
+  if (what === 'folder') { const dir = installer().game; if (fs.existsSync(dir)) await shell.openPath(dir); }
+  else if (what === 'start-launcher') { const l = await findLauncher(); if (l) openLauncher(l); }
+  else if (Object.prototype.hasOwnProperty.call(LINKS, what)) await shell.openExternal(LINKS[what]);
+});
+
+module.exports = given => {
+boot = given;
+// Chromium itself never goes online, its own background requests lead nowhere; only update.js asks for a newer version
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+app.commandLine.appendSwitch('no-proxy-server');
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
+  session.defaultSession.setSpellCheckerEnabled(false);
+  createWindow();
+  app.on('activate', () => { if (!win) createWindow(); });
+});
+app.on('window-all-closed', () => app.quit());
+};

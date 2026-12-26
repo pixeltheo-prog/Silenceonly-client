@@ -1,0 +1,10 @@
+SilenceOnly contains or uses these components under their own licenses:
+
+- Electron (MIT) and Chromium (BSD and others): see LICENSE and LICENSES.chromium.html next to the program.
+- Fabric API (Apache License 2.0), https://github.com/FabricMC/fabric, unchanged, in payload/fabric-api.jar.
+- Fabric Loader (Apache License 2.0): downloaded by the Minecraft Launcher from maven.fabricmc.net.
+- Cormorant (SIL Open Font License 1.1): ui/fonts/ofl_cormorant.txt
+- Inter (SIL Open Font License 1.1): ui/fonts/ofl_inter.txt
+- What the SilenceOnly mod itself contains is listed in THIRD-PARTY-NOTICES.txt inside payload/client.jar.
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

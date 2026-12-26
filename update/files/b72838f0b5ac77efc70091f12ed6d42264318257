@@ -1,0 +1,18 @@
+{
+  "id": "silenceonly-26.3",
+  "version": "1.0.0",
+  "minecraft": "26.3",
+  "versionFile": "version.json",
+  "mods": [
+    {
+      "prefix": "silenceonly-client-",
+      "version": "1.0.0",
+      "file": "client.jar"
+    },
+    {
+      "prefix": "fabric-api-",
+      "version": "0.170.0+26.3",
+      "file": "fabric-api.jar"
+    }
+  ]
+}

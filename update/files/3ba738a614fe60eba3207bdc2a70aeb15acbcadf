@@ -1,0 +1,66 @@
+'use strict';
+const TEXT = {
+  en: {
+    play: 'Play', folder: 'Game folder', discord: 'Join my Discord', legal: 'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.',
+    ready: 'Ready for Minecraft {mc}', update: 'An update is ready. It installs when you press Play.', fresh: 'Installs by itself when you press Play', working: 'One moment …',
+    news: ['SilenceOnly {v} is ready.', 'Restart to update'], 'news-program': ['SilenceOnly {v} is out.', 'Get the new app'],
+    'get-launcher': ['You need the official Minecraft Launcher', 'You sign in and start the game there, with your own Minecraft account. SilenceOnly never sees your password.', 'Get the launcher', 'I have it, try again'],
+    'first-start': ['Open the Minecraft Launcher once', 'Sign in there and close it again. Then come back here and press Continue.', 'Open launcher', 'Continue'],
+    'close-launcher': ['Please close the Minecraft Launcher', 'It is open right now. As soon as it is closed, SilenceOnly goes on by itself.', '', 'Cancel'],
+    opened: ['The Minecraft Launcher is opening', 'SilenceOnly is already selected there. Press the green Play button.', '', 'Back'],
+    'opened-busy': ['The Minecraft Launcher is already open', 'Choose SilenceOnly next to the green Play button, then press Play.', '', 'Back'],
+    failed: ['That did not work', 'Is the game still open? Close it and try again. If it stays like this, tell us on Discord: ', 'Try again', 'Back']
+  },
+  de: {
+    play: 'Spielen', folder: 'Spielordner', discord: 'Join my Discord', legal: 'Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.',
+    ready: 'Bereit für Minecraft {mc}', update: 'Ein Update ist da. Es wird installiert, wenn du auf Spielen klickst.', fresh: 'Installiert sich von selbst, wenn du auf Spielen klickst', working: 'Einen Moment …',
+    news: ['SilenceOnly {v} ist da.', 'Zum Aktualisieren neu starten'], 'news-program': ['SilenceOnly {v} ist da.', 'Neue App holen'],
+    'get-launcher': ['Du brauchst den offiziellen Minecraft Launcher', 'Dort meldest du dich mit deinem eigenen Minecraft-Konto an und startest das Spiel. SilenceOnly sieht dein Passwort nie.', 'Launcher holen', 'Ich habe ihn, noch einmal'],
+    'first-start': ['Öffne den Minecraft Launcher einmal', 'Melde dich dort an und schließe ihn wieder. Dann komm hierher zurück und klick auf Weiter.', 'Launcher öffnen', 'Weiter'],
+    'close-launcher': ['Bitte schließe den Minecraft Launcher', 'Er ist gerade offen. Sobald er zu ist, macht SilenceOnly von selbst weiter.', '', 'Abbrechen'],
+    opened: ['Der Minecraft Launcher öffnet sich', 'SilenceOnly ist dort schon ausgewählt. Klick auf den grünen Knopf „Spielen“.', '', 'Zurück'],
+    'opened-busy': ['Der Minecraft Launcher ist schon offen', 'Wähle neben dem grünen Knopf SilenceOnly aus und klick auf „Spielen“.', '', 'Zurück'],
+    failed: ['Das hat nicht geklappt', 'Ist das Spiel noch offen? Schließ es und versuch es noch einmal. Wenn es so bleibt, schreib uns auf Discord: ', 'Noch einmal', 'Zurück']
+  }
+};
+const $ = id => document.getElementById(id);
+let lang = localStorage.getItem('lang') === 'de' ? 'de' : 'en', info = null, state = null, busy = false;
+
+function show() {
+  const T = TEXT[lang];
+  document.documentElement.lang = lang;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = T[e.dataset.t];
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  if (info) {
+    $('version').textContent = 'SilenceOnly ' + info.version;
+    $('folder').hidden = !info.installed;
+    $('status').textContent = busy ? T.working : (info.current ? T.ready : info.installed ? T.update : T.fresh).replace('{mc}', info.minecraft);
+    const n = info.newer, [text, button] = T[n && !n.ready ? 'news-program' : 'news'];
+    $('news').hidden = !n;
+    if (n) { $('news').firstElementChild.textContent = text.replace('{v}', n.version); $('news').lastElementChild.textContent = button; }
+  }
+  $('play').disabled = busy;
+  $('home').hidden = !!state; $('step').hidden = !state;
+  if (!state) return;
+  const [title, text, first, second] = T[state.step === 'opened' && state.busy ? 'opened-busy' : state.step];
+  $('title').textContent = title;
+  $('text').textContent = text + (state.step === 'failed' ? state.reason : '');
+  $('first').textContent = first; $('first').hidden = !first;
+  $('second').textContent = second;
+}
+async function refresh() { const i = await silence.look(); if (i && !i.step) info = i; show(); }
+async function play() { if (busy) return; busy = true; show(); state = await silence.play(); busy = false; await refresh(); }
+function home() { silence.cancel(); state = null; refresh(); }
+
+$('play').onclick = play;
+$('first').onclick = () => state.step === 'get-launcher' ? silence.open('launcher') : state.step === 'first-start' ? silence.open('start-launcher') : play();
+$('second').onclick = () => state.step === 'get-launcher' || state.step === 'first-start' ? play() : home();
+$('discord').onclick = () => silence.open('discord');
+$('folder').onclick = () => silence.open('folder');
+for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('lang', lang); show(); };
+$('news').lastElementChild.onclick = () => info.newer.ready ? silence.restart() : silence.open('website');
+silence.onNews(() => refresh());
+silence.onState(s => { state = s; refresh(); });
+window.addEventListener('focus', () => { if (!state) refresh(); });
+silenceScene($('scene'), { still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+refresh();

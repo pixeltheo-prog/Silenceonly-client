@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'">
+<title>SilenceOnly</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="drag"></div>
+<main>
+  <h1 aria-label="SilenceOnly"><span class="name">SILENCE</span><i class="line"></i><span class="only">only</span></h1>
+  <section id="home">
+    <button id="play" class="boxed" data-t="play"></button>
+    <p id="status" role="status"></p>
+    <p id="news" role="status" hidden><span></span> <button class="plain"></button></p>
+  </section>
+  <section id="step" hidden aria-live="polite">
+    <h2 id="title"></h2>
+    <p id="text"></p>
+    <div class="row"><button id="first" class="boxed"></button><button id="second" class="plain"></button></div>
+  </section>
+</main>
+<footer>
+  <div class="left">
+    <p><span id="version"></span><span class="lang"><button data-lang="en">EN</button><button data-lang="de">DE</button></span></p>
+    <p class="legal" data-t="legal"></p>
+  </div>
+  <div class="right">
+    <button id="folder" class="plain" data-t="folder" hidden></button>
+    <button id="discord" class="plain" data-t="discord"></button>
+  </div>
+</footer>
+<script src="scene.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

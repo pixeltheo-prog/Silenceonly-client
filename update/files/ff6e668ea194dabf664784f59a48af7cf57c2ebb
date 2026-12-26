@@ -1,0 +1,67 @@
+'use strict';
+// Looks on SilenceOnly's own page on GitHub for a newer version and fetches it, once per start and without asking.
+// It is put beside the version in use and takes over at the next start. Each file must match the checksum in the list.
+const fs = require('fs'), path = require('path'), https = require('https');
+const { LIST, isVersion, isPath, sha512, versionOf, complete, broken } = require('./versions');
+const { compare } = require('./install');
+
+const BASE = 'https://pixeltheo-prog.github.io/Silenceonly-client/update/';
+const MAX = 80e6;
+
+/** The whole file, or an error. No detours: another address than ours is never followed. */
+const get = (url, limit) => new Promise((done, fail) => {
+  const q = https.get(url, { headers: { 'User-Agent': 'SilenceOnly-App' }, timeout: 30000 }, r => {
+    if (r.statusCode !== 200) { r.resume(); fail(new Error(url + ' answered ' + r.statusCode)); return; }
+    const parts = []; let size = 0;
+    r.on('data', d => { size += d.length; if (size > limit) q.destroy(new Error('too big: ' + url)); else parts.push(d); });
+    r.on('end', () => r.complete ? done(Buffer.concat(parts)) : fail(new Error('stopped halfway: ' + url)));
+    r.on('error', fail);
+  });
+  q.on('timeout', () => q.destroy(new Error('no answer: ' + url)));
+  q.on('error', fail);
+});
+
+function check(list) {
+  if (!list || !isVersion(list.version) || !Number.isInteger(list.shell) || !Array.isArray(list.files) || !list.files.length || list.files.length > 500) throw new Error('unexpected list');
+  for (const f of list.files) if (!isPath(f.path) || !/^[0-9a-f]{128}$/.test(f.sha512) || !(f.size >= 0 && f.size <= MAX)) throw new Error('unexpected file ' + JSON.stringify(f.path));
+  for (const need of ['main.js', 'payload/payload.json']) if (!list.files.some(f => f.path === need)) throw new Error('missing ' + need);
+  return list;
+}
+
+async function moved(from, to) {
+  for (let i = 0; ; i++) {
+    // a virus scanner may still be looking at the files
+    try { fs.renameSync(from, to); return; } catch (e) { if (i > 20) throw e; await new Promise(r => setTimeout(r, 250)); }
+  }
+}
+
+/** null, or {version, ready: true} once it lies there for the next start, or {version, ready: false} when a new program is needed. */
+async function look({ root, dir, shell }, load = (name, limit) => get(BASE + name, limit)) {
+  const list = check(JSON.parse(String(await load('latest.json', 1e6))));
+  if (compare(list.version, versionOf(dir)) <= 0) return null;
+  if (list.shell > shell) return { version: list.version, ready: false };
+  const to = path.join(root, list.version);
+  if (broken(to)) return null;
+  if (complete(to, list.version)) return { version: list.version, ready: true };
+  const part = path.join(root, 'part-' + process.pid);
+  fs.rmSync(part, { recursive: true, force: true });
+  try {
+    for (const f of list.files) {
+      let data = null;
+      // most files are the same as before
+      try { data = fs.readFileSync(path.join(dir, f.path)); } catch { /* a new one */ }
+      if (!data || sha512(data) !== f.sha512) data = await load('files/' + f.sha512.slice(0, 40), f.size);
+      if (sha512(data) !== f.sha512) throw new Error('wrong checksum: ' + f.path);
+      const out = path.join(part, f.path);
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, data);
+    }
+    if (versionOf(part) !== list.version) throw new Error('not version ' + list.version);
+    fs.writeFileSync(path.join(part, LIST), JSON.stringify(list));
+    fs.rmSync(to, { recursive: true, force: true });
+    await moved(part, to);
+  } finally { fs.rmSync(part, { recursive: true, force: true }); }
+  return { version: list.version, ready: true };
+}
+
+module.exports = { look, check, BASE };

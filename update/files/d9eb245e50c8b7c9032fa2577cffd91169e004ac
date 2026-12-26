@@ -1,0 +1,170 @@
+'use strict';
+// Puts SilenceOnly into the official Minecraft Launcher as an installation of its own, with its own game folder.
+// Signing in, checking the purchase and starting the game stay with the official launcher. Nothing else is touched:
+// other installations, worlds and settings are left as they are.
+const fs = require('fs'), path = require('path'), os = require('os'), { execFile, spawn } = require('child_process');
+
+const KEY = 'silenceonly', FILES = ['launcher_profiles.json', 'launcher_profiles_microsoft_store.json'];
+
+const run = (file, args) => new Promise(done => execFile(file, args, { windowsHide: true, timeout: 15000, maxBuffer: 1 << 24 }, (err, out) => done(err ? '' : String(out))));
+const exists = p => { try { fs.accessSync(p); return true; } catch { return false; } };
+const read = p => { try { return fs.readFileSync(p, 'utf8'); } catch { return null; } };
+
+/** Minecraft's own folder on this computer. */
+function minecraftDir(env = process.env, platform = process.platform, home = os.homedir()) {
+  if (platform === 'win32') return path.join(env.APPDATA || path.join(home, 'AppData', 'Roaming'), '.minecraft');
+  if (platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'minecraft');
+  const plain = path.join(home, '.minecraft'), flatpak = path.join(home, '.var', 'app', 'com.mojang.Minecraft', '.minecraft');
+  return !exists(plain) && exists(flatpak) ? flatpak : plain;
+}
+
+/** Written whole or not at all. */
+function write(file, text) {
+  const tmp = file + '.silenceonly-tmp';
+  fs.writeFileSync(tmp, text);
+  fs.renameSync(tmp, file);
+}
+
+/** -1, 0, 1 for versions like 1.0.0-rc.1; what comes after a plus does not count. */
+function compare(a, b) {
+  const cut = v => { const [main, pre] = v.split('+')[0].split(/-(.*)/s); return [main.split('.').map(Number), pre ? pre.split('.') : null]; };
+  const [am, ap] = cut(a), [bm, bp] = cut(b);
+  for (let i = 0; i < Math.max(am.length, bm.length); i++) { const d = (am[i] || 0) - (bm[i] || 0); if (d) return Math.sign(d); }
+  if (!ap || !bp) return ap ? -1 : bp ? 1 : 0;
+  for (let i = 0; i < Math.max(ap.length, bp.length); i++) {
+    const x = ap[i], y = bp[i];
+    if (x === undefined || y === undefined) return x === undefined ? -1 : 1;
+    if (x === y) continue;
+    const nx = /^\d+$/.test(x), ny = /^\d+$/.test(y);
+    if (nx && ny) return Math.sign(x - y);
+    if (nx !== ny) return nx ? -1 : 1;
+    return x < y ? -1 : 1;
+  }
+  return 0;
+}
+
+class Installer {
+  /** @param payload the folder with payload.json, the version file and the jars */
+  constructor(payload, dir = minecraftDir()) {
+    this.payload = payload;
+    this.dir = dir;
+    this.info = JSON.parse(fs.readFileSync(path.join(payload, 'payload.json'), 'utf8'));
+    this.game = path.join(dir, KEY);
+    this.mods = path.join(this.game, 'mods');
+  }
+
+  /** The launcher's lists of installations; the Microsoft Store launcher keeps one of its own. */
+  profiles() { return FILES.map(f => path.join(this.dir, f)).filter(exists); }
+
+  /** What is in the mods folder of one of our jars: [{file, version}] */
+  found(mod) {
+    const names = exists(this.mods) ? fs.readdirSync(this.mods) : [], out = [];
+    for (const file of names) {
+      if (file.startsWith(mod.prefix) && file.endsWith('.jar')) out.push({ file, version: file.slice(mod.prefix.length, -4) });
+    }
+    return out;
+  }
+
+  /** Jars that are missing or older than ours. A newer one, from an update inside the game, stays. */
+  staleMods() { return this.info.mods.filter(m => !this.found(m).some(f => compare(f.version, m.version) >= 0)); }
+
+  versionFile() { return path.join(this.dir, 'versions', this.info.id, this.info.id + '.json'); }
+
+  /** Whether the launcher's list has us, as it should be. */
+  listed(file) {
+    try {
+      const p = JSON.parse(read(file)).profiles[KEY];
+      return !!p && p.lastVersionId === this.info.id && p.gameDir === this.game;
+    } catch { return false; }
+  }
+
+  installed() { return exists(this.versionFile()) && this.info.mods.every(m => this.found(m).length > 0) && this.profiles().length > 0 && this.profiles().every(f => this.listed(f)); }
+
+  current() { return this.installed() && !this.staleMods().length && read(this.versionFile()) === read(path.join(this.payload, this.info.versionFile)); }
+
+  install() {
+    const lists = this.profiles();
+    if (!lists.length) throw new Error('no launcher profiles in ' + this.dir);
+    // look first: a list we cannot read is never written
+    const parsed = lists.map(f => { const j = JSON.parse(read(f)); if (typeof j !== 'object' || !j) throw new Error('unexpected ' + f); return j; });
+
+    fs.mkdirSync(path.dirname(this.versionFile()), { recursive: true });
+    write(this.versionFile(), read(path.join(this.payload, this.info.versionFile)));
+
+    const fresh = !exists(this.game);
+    fs.mkdirSync(this.mods, { recursive: true });
+    if (fresh) {
+      // the servers and key settings you already have come along, once
+      for (const f of ['servers.dat', 'options.txt']) if (exists(path.join(this.dir, f))) fs.copyFileSync(path.join(this.dir, f), path.join(this.game, f));
+    }
+    for (const m of this.staleMods()) {
+      const old = this.found(m), to = path.join(this.mods, m.prefix + m.version + '.jar');
+      fs.copyFileSync(path.join(this.payload, m.file), to + '.silenceonly-tmp');
+      for (const o of old) fs.unlinkSync(path.join(this.mods, o.file));
+      fs.renameSync(to + '.silenceonly-tmp', to);
+    }
+
+    const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(this.payload, 'icon.png')).toString('base64'), now = new Date().toISOString();
+    lists.forEach((file, i) => {
+      const j = parsed[i];
+      if (!exists(file + '.before-silenceonly')) fs.copyFileSync(file, file + '.before-silenceonly');
+      j.profiles = j.profiles || {};
+      // what you set in the launcher for this installation, memory for example, stays
+      j.profiles[KEY] = { created: now, icon, name: 'SilenceOnly', type: 'custom', ...j.profiles[KEY], gameDir: this.game, lastVersionId: this.info.id, lastUsed: now };
+      write(file, JSON.stringify(j, null, 2));
+    });
+  }
+
+  /** The launcher preselects what was used last. */
+  select() {
+    for (const file of this.profiles()) {
+      const j = JSON.parse(read(file));
+      if (j.profiles && j.profiles[KEY]) { j.profiles[KEY].lastUsed = new Date().toISOString(); write(file, JSON.stringify(j, null, 2)); }
+    }
+  }
+}
+
+/** The official launcher on this computer: how to open it, or null. */
+async function findLauncher(platform = process.platform, home = os.homedir()) {
+  if (platform === 'darwin') {
+    for (const p of ['/Applications/Minecraft.app', path.join(home, 'Applications', 'Minecraft.app')]) if (exists(p)) return { cmd: '/usr/bin/open', args: [p] };
+    const other = (await run('/usr/bin/mdfind', ["kMDItemCFBundleIdentifier == 'com.mojang.minecraftlauncher'"])).split('\n').find(l => l.endsWith('.app'));
+    return other ? { cmd: '/usr/bin/open', args: [other] } : null;
+  }
+  if (platform === 'win32') {
+    const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const id = (await run(ps, ['-NoProfile', '-NonInteractive', '-Command', "(Get-StartApps | Where-Object { $_.Name -eq 'Minecraft Launcher' } | Select-Object -First 1).AppID"])).trim();
+    if (id && !/["\r\n]/.test(id)) return { cmd: path.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), args: ['shell:AppsFolder\\' + id] };
+    for (const base of [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]) {
+      const p = base && path.join(base, 'Minecraft Launcher', 'MinecraftLauncher.exe');
+      if (p && exists(p)) return { cmd: p, args: [] };
+    }
+    return null;
+  }
+  for (const d of [...(process.env.PATH || '').split(':'), '/opt/minecraft-launcher']) if (d && exists(path.join(d, 'minecraft-launcher'))) return { cmd: path.join(d, 'minecraft-launcher'), args: [] };
+  if (exists(path.join(home, '.var', 'app', 'com.mojang.Minecraft')) || exists('/var/lib/flatpak/app/com.mojang.Minecraft') || exists(path.join(home, '.local/share/flatpak/app/com.mojang.Minecraft'))) return { cmd: 'flatpak', args: ['run', 'com.mojang.Minecraft'] };
+  return null;
+}
+
+/** The launcher keeps its list in memory and writes it back: while it runs, a change would be lost. */
+async function launcherRunning(platform = process.platform) {
+  if (platform === 'win32') return /"(MinecraftLauncher|Minecraft)\.exe"/i.test(await run('tasklist', ['/FO', 'CSV', '/NH']));
+  if (platform === 'darwin') return isLauncher((await run('/bin/ps', ['-axo', 'comm='])).split('\n'));
+  // Linux: the program behind each process
+  let ids = [];
+  try { ids = fs.readdirSync('/proc').filter(n => /^\d+$/.test(n)); } catch { /* none to see */ }
+  return isLauncher(ids.map(n => { try { return fs.readlinkSync('/proc/' + n + '/exe'); } catch { return ''; } }));
+}
+// paths of programs; the game itself is a java in minecraft/runtime and does not count
+const isLauncher = paths => paths.some(p => /\/Minecraft\.app\/Contents\//.test(p) || /\/minecraft\/launcher\//.test(p) || /\/minecraft-launcher$/.test(p.replace(/ \(deleted\)$/, '')));
+
+function openLauncher(l) {
+  const env = { ...process.env };
+  // an AppImage's own libraries are not for others
+  for (const k of ['LD_LIBRARY_PATH', 'APPDIR', 'APPIMAGE', 'ARGV0', 'OWD', 'ELECTRON_RUN_AS_NODE']) delete env[k];
+  const p = spawn(l.cmd, l.args, { detached: true, stdio: 'ignore', env });
+  p.on('error', () => {});
+  p.unref();
+}
+
+module.exports = { Installer, compare, minecraftDir, findLauncher, launcherRunning, openLauncher, isLauncher };
