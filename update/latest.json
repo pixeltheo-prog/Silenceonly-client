@@ -1,5 +1,5 @@
 {
- "version": "1.0.1-beta.1",
+ "version": "1.3.0-beta.1",
  "shell": 1,
  "minecraft": "26.3",
  "files": [
@@ -25,7 +25,7 @@
   },
   {
    "path": "payload/client.jar",
-   "sha512": "da5fe86f9539b8e68194ed4677acd90590a63601bd6be3218f1569b59ab37c4f5d63dea4adb75b0a0ed29eb05628891ce09d43a33e71f497592e3fa9b8ed6439",
+   "sha512": "e54713ec4228e13fde758478644e2f3410d035c57707d541fecb97517690f0125e1efae6651fa95527b54a96324d63a3310f8cd7a24a36e7b2b17b076261961b",
    "size": 10782777
   },
   {
@@ -40,7 +40,7 @@
   },
   {
    "path": "payload/payload.json",
-   "sha512": "2a1b379d01bfce14a79eae56c1d7e1d1cec6e05e1910461fe30517740ccb7bcc26463a9922f2852b9e963cd1bc44765a2e47295c111b4fc7f93d962590cda575",
+   "sha512": "623cf1004f2799dcdbd712b7a66569c223fc228cc3a7528efc9d1cbe381404180536039cd5e99f8c49ea51dc1ba3956082bfa814486f58c4bf1985a8df1e02d0",
    "size": 351
   },
   {
