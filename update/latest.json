@@ -1,5 +1,5 @@
 {
- "version": "1.0.0",
+ "version": "1.0.1-beta.1",
  "shell": 1,
  "minecraft": "26.3",
  "files": [
@@ -25,8 +25,8 @@
   },
   {
    "path": "payload/client.jar",
-   "sha512": "e4b51d989c0cdfb22c7de562323388d0670999e25a420471a19d41efbe7cfc4e4cb3fb007aa65a611b687ecb081ff82e96b36b025e22275c9fc4b45bca1cefd7",
-   "size": 10782892
+   "sha512": "da5fe86f9539b8e68194ed4677acd90590a63601bd6be3218f1569b59ab37c4f5d63dea4adb75b0a0ed29eb05628891ce09d43a33e71f497592e3fa9b8ed6439",
+   "size": 10782777
   },
   {
    "path": "payload/fabric-api.jar",
@@ -40,8 +40,8 @@
   },
   {
    "path": "payload/payload.json",
-   "sha512": "b72838f0b5ac77efc70091f12ed6d42264318257c77228cc8081457e9bed9f6960ca8a7cc395d9668fa47e299ada53c37e2a3fb069b81c69c73877048a35508d",
-   "size": 337
+   "sha512": "2a1b379d01bfce14a79eae56c1d7e1d1cec6e05e1910461fe30517740ccb7bcc26463a9922f2852b9e963cd1bc44765a2e47295c111b4fc7f93d962590cda575",
+   "size": 351
   },
   {
    "path": "payload/version.json",
