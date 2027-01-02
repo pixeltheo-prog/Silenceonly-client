@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SilenceOnly Video herunterladen</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#000;color:#fff;font:17px/1.5 system-ui,sans-serif;text-align:center}
+h1{margin:0;font-size:34px;font-weight:600}
+p{margin:0;max-width:34em;color:#d6d0e4}
+button,a.b{display:inline-block;padding:16px 30px;border:0;border-radius:8px;background:#c8b8ff;color:#100b1c;font:600 18px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button:disabled{background:#3a344c;color:#d6d0e4;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+progress{width:min(420px,80vw);height:10px;accent-color:#c8b8ff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>SilenceOnly Video</h1>
+<p>3:49 Minuten, 1080p mit 60 Bildern, 346 MB</p>
+<button id="go">Video herunterladen</button>
+<progress id="bar" max="1" value="0" hidden></progress>
+<p id="msg" role="status">Bitte die Seite offen lassen, bis das Video gespeichert ist.</p>
+<a class="b" id="save" hidden>Jetzt speichern</a>
+<script>
+// GitHub takes files up to 100 MB, so the video lies there in four parts. They are put together here, byte for byte.
+const BASE='https://raw.githubusercontent.com/pixeltheo-prog/Silenceonly-client/video/SilenceOnly-Video.teil',SIZES=[86435617,86435616,86435616,86435616],TOTAL=SIZES.reduce((a,b)=>a+b);
+const $=i=>document.getElementById(i);
+async function part(i,done){
+  for(let n=1;;n++)try{
+    const r=await fetch(BASE+(i+1)+'.bin'); if(!r.ok)throw Error('HTTP '+r.status);
+    const c=[],rd=r.body.getReader(); let got=0;
+    for(;;){const x=await rd.read(); if(x.done)break; c.push(x.value); got+=x.value.length; show(done+got)}
+    if(got!==SIZES[i])throw Error('unvollständig'); return new Blob(c);
+  }catch(e){if(n>=3)throw e; await new Promise(f=>setTimeout(f,2000*n))}
+}
+function show(b){$('bar').value=b/TOTAL; $('msg').textContent=Math.round(b/1e6)+' von '+Math.round(TOTAL/1e6)+' MB geladen'}
+$('go').onclick=async()=>{
+  $('go').disabled=true; $('bar').hidden=false;
+  try{
+    const all=[]; let done=0;
+    for(let i=0;i<SIZES.length;i++){all.push(await part(i,done)); done+=SIZES[i]}
+    const a=$('save'); a.href=URL.createObjectURL(new Blob(all,{type:'video/mp4'})); a.download='SilenceOnly-Video.mp4'; a.hidden=false; $('go').hidden=true; a.click();
+    $('msg').textContent='Fertig. Das Video liegt bei deinen Downloads. Falls nicht, drück auf „Jetzt speichern“.';
+  }catch(e){$('msg').textContent='Das Laden hat nicht geklappt ('+e.message+'). Prüf die Verbindung und drück noch einmal.'; $('go').disabled=false}
+};
+</script>
+</body>
+</html>
